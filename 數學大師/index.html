@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>數學大師：究極鞏固版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { --accent: #39FF14; --gold: #FFD700; --danger: #FF3B30; --safe-btm: 180px; }
+        body {
+            background-color: #000;
+            margin: 0; padding: 0;
+            height: 100vh; display: flex; flex-direction: column;
+            color: white; font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* 頂部資訊區 (20%) */
+        .top-stats {
+            height: 20%;
+            background: var(--gold);
+            color: #000;
+            padding: 10px 20px;
+            padding-top: env(safe-area-inset-top);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-bottom: 6px solid #000;
+        }
+
+        /* 數字顯示屏 (15%) */
+        .monitor-zone {
+            height: 15%;
+            background: #050505;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 2px solid #222;
+        }
+        #display-val {
+            font-size: 4.5rem;
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 15px rgba(57, 255, 20, 0.4);
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* 鍵盤區 (65%) */
+        .pad-zone {
+            height: 65%;
+            padding: 15px;
+            padding-bottom: var(--safe-btm); /* 強制推高鍵盤 */
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 12px;
+            background: #111;
+        }
+
+        .key {
+            background: #FFFFFF;
+            color: #000;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: 900;
+            box-shadow: 0 6px 0 #888;
+            transition: all 0.05s;
+            touch-action: manipulation;
+        }
+        .key:active { transform: translateY(4px); box-shadow: 0 1px 0 #888; background: #eee; }
+
+        .key-del { background: var(--danger) !important; color: #fff !important; box-shadow: 0 6px 0 #8B0000 !important; font-size: 1.4rem; }
+        .key-go { background: #007AFF !important; color: #fff !important; box-shadow: 0 6px 0 #003A75 !important; font-size: 1.4rem; }
+
+        /* 模式切換蓋板 */
+        #mode-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            z-index: 1000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 30px;
+        }
+        .mode-btn {
+            width: 280px; py: 25px; border-radius: 100px;
+            font-size: 1.8rem; font-weight: 900; transition: all 0.2s;
+        }
+
+        /* 教學視窗 */
+        #edu-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.98);
+            z-index: 2000; display: none; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        .edu-box {
+            background: #1a1a1a; border: 4px solid var(--gold);
+            padding: 30px; border-radius: 35px; width: 100%; max-width: 400px;
+        }
+
+        .status-pill {
+            background: #000; color: #fff; padding: 2px 10px;
+            border-radius: 20px; font-size: 12px; font-weight: 900;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部資訊 -->
+    <div class="top-stats">
+        <div class="flex justify-between items-center mb-2">
+            <span id="mode-label" class="status-pill">準備中</span>
+            <span id="timer" class="text-red-700 text-3xl font-black italic">60.0s</span>
+        </div>
+        <div id="q-text" class="text-2xl font-black italic leading-tight">
+            點擊下方按鈕選擇模式
+        </div>
+    </div>
+
+    <!-- 顯示屏 -->
+    <div class="monitor-zone">
+        <div id="display-val">?</div>
+    </div>
+
+    <!-- 鍵盤 -->
+    <div class="pad-zone">
+        <div class="key" onclick="press('1')">1</div>
+        <div class="key" onclick="press('2')">2</div>
+        <div class="key" onclick="press('3')">3</div>
+        <div class="key" onclick="press('4')">4</div>
+        <div class="key" onclick="press('5')">5</div>
+        <div class="key" onclick="press('6')">6</div>
+        <div class="key" onclick="press('7')">7</div>
+        <div class="key" onclick="press('8')">8</div>
+        <div class="key" onclick="press('9')">9</div>
+        <div class="key key-del" onclick="press('DEL')">撤回</div>
+        <div class="key" onclick="press('0')">0</div>
+        <div class="key key-go" onclick="press('GO')">提交</div>
+    </div>
+
+    <!-- 模式選擇 -->
+    <div id="mode-overlay">
+        <h1 class="text-4xl font-black text-yellow-400 italic mb-4">數學大師 PRO</h1>
+        <button onclick="initGame(false)" class="mode-btn bg-yellow-400 text-black shadow-[0_0_30px_rgba(255,215,0,0.3)]">
+            開始無限挑戰
+        </button>
+        <button id="review-entry" onclick="initGame(true)" class="mode-btn bg-gray-700 text-gray-500 opacity-50 pointer-events-none">
+            錯題鞏固 (0)
+        </button>
+    </div>
+
+    <!-- 教學視窗 -->
+    <div id="edu-modal">
+        <div class="edu-box">
+            <h2 class="text-red-500 text-4xl font-black italic mb-4">答錯了！</h2>
+            <div id="edu-correct" class="text-white text-2xl font-bold mb-4 border-b border-gray-700 pb-2"></div>
+            <div id="edu-content" class="text-gray-300 text-lg leading-relaxed bg-black p-5 rounded-2xl border-l-8 border-yellow-500 mb-8"></div>
+            <button onclick="closeEdu()" class="w-full py-5 bg-yellow-400 text-black font-black text-2xl rounded-2xl">
+                我懂了，重做類似題
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentProb = null;
+        let typedVal = "";
+        let timeLeft = 60;
+        let timerId = null;
+        let wrongTypes = []; // 錯題類型庫
+        let isReviewMode = false;
+
+        // 核心題庫引擎
+        const Engine = {
+            generate(review) {
+                const types = ['HCF', 'LCM', 'EQUATION', 'PERCENT', 'AREA', 'VOLUME', 'RATIO', 'AVERAGE'];
+                let t = review ? wrongTypes[Math.floor(Math.random()*wrongTypes.length)] : types[Math.floor(Math.random()*types.length)];
+                if (!t) t = 'EQUATION';
+                return this.build(t, review);
+            },
+            build(t, review) {
+                const r = (n, m) => Math.floor(Math.random()*(m-n+1))+n;
+                const tag = review ? "🔥 錯題鞏固中" : "⚡ 無限挑戰模式";
+                
+                if (t === 'HCF') {
+                    let c = r(4,12), a = c*r(2,4), b = c*r(5,8);
+                    const gcd = (x,y) => !y?x:gcd(y,x%y);
+                    let ans = gcd(a,b);
+                    return { type:t, tag, q:`求 ${a} 和 ${b} 的最大公因數 (HCF)。`, ans:ans.toString(), exp:`教學：HCF 是能同時整除 ${a} 和 ${b} 的最大數字。可用短除法除以它們的共同因數，直到互質。答案是 ${ans}。` };
+                }
+                if (t === 'EQUATION') {
+                    let x = r(2,15), a = r(2,7), b = r(5,30), res = a*x+b;
+                    return { type:t, tag, q:`解方程：${a}x + ${b} = ${res}，求 x。`, ans:x.toString(), exp:`教學：1. 移項減法：${res} - ${b} = ${res-b}。 2. 移項除法：${res-b} ÷ ${a} = ${x}。` };
+                }
+                if (t === 'PERCENT') {
+                    let p = r(2,15)*40, d = r(1,4)*10, ans = p*(100-d)/100;
+                    return { type:t, tag, q:`$${p} 的文具打 ${10-d/10} 折，售價是多少元？`, ans:ans.toString(), exp:`教學：打折是原價 × 折扣百分比。${10-d/10}折 = ${(100-d)}%。 ${p} × ${(100-d)/100} = ${ans}。` };
+                }
+                if (t === 'AREA') {
+                    let b = r(8,20), h = r(5,15), ans = b*h/2;
+                    return { type:t, tag, q:`三角形底長 ${b}cm、高 ${h}cm，面積是多少？`, ans:ans.toString(), exp:`教學：三角形面積公式 = (底 × 高) ÷ 2。即 (${b} × ${h}) ÷ 2 = ${ans}。` };
+                }
+                if (t === 'LCM') {
+                    let a = r(3,8), b = r(4,10);
+                    const gcd = (x,y) => !y?x:gcd(y,x%y);
+                    let ans = (a*b)/gcd(a,b);
+                    return { type:t, tag, q:`求 ${a} 和 ${b} 的最小公倍數 (LCM)。`, ans:ans.toString(), exp:`教學：LCM 是能同時被 ${a} 和 ${b} 整除的最小數字。計算：(${a}×${b}) ÷ HCF = ${ans}。` };
+                }
+                if (t === 'VOLUME') {
+                    let l=r(4,8), w=r(3,6), h=r(5,10), ans=l*w*h;
+                    return { type:t, tag, q:`長方體長 ${l}, 闊 ${w}, 高 ${h}, 體積是多少？`, ans:ans.toString(), exp:`教學：體積 = 長 × 闊 × 高。 ${l} × ${w} × ${h} = ${ans} cm³。` };
+                }
+                // 默認回退到方程
+                return this.build('EQUATION', review);
+            }
+        };
+
+        function press(k) {
+            if (k === 'DEL') typedVal = typedVal.slice(0, -1);
+            else if (k === 'GO') submit();
+            else if (typedVal.length < 6) typedVal += k;
+            document.getElementById('display-val').innerText = typedVal || "?";
+        }
+
+        function submit() {
+            if (!typedVal || !currentProb) return;
+            if (typedVal === currentProb.ans) {
+                popEffect("正確！", "#39FF14");
+                nextProblem();
+            } else {
+                if (!wrongTypes.includes(currentProb.type)) {
+                    wrongTypes.push(currentProb.type);
+                    updateReviewButton();
+                }
+                openEdu();
+            }
+        }
+
+        function updateReviewButton() {
+            const btn = document.getElementById('review-entry');
+            btn.innerText = `錯題鞏固 (${wrongTypes.length})`;
+            if (wrongTypes.length > 0) {
+                btn.className = "mode-btn bg-red-600 text-white shadow-[0_0_30px_rgba(255,59,48,0.4)]";
+                btn.style.opacity = "1"; btn.style.pointerEvents = "auto";
+            }
+        }
+
+        function popEffect(txt, col) {
+            const d = document.createElement('div');
+            d.className = "fixed inset-0 flex items-center justify-center font-black text-6xl z-[5000] pointer-events-none italic";
+            d.style.color = col; d.innerText = txt;
+            document.body.appendChild(d);
+            setTimeout(() => d.remove(), 700);
+        }
+
+        function openEdu() {
+            clearInterval(timerId);
+            document.getElementById('edu-correct').innerText = "正確答案是：" + currentProb.ans;
+            document.getElementById('edu-content').innerText = currentProb.exp;
+            document.getElementById('edu-modal').style.display = 'flex';
+        }
+
+        function closeEdu() {
+            document.getElementById('edu-modal').style.display = 'none';
+            // 答錯後強制重做類似題目
+            nextProblem(isReviewMode || true); 
+        }
+
+        function initGame(review) {
+            isReviewMode = review;
+            document.getElementById('mode-overlay').style.display = 'none';
+            nextProblem(review);
+        }
+
+        function nextProblem(review = isReviewMode) {
+            typedVal = ""; document.getElementById('display-val').innerText = "?";
+            currentProb = Engine.generate(review);
+            document.getElementById('mode-label').innerText = currentProb.tag;
+            document.getElementById('q-text').innerText = currentProb.q;
+            timeLeft = 60; clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft -= 0.1;
+                document.getElementById('timer').innerText = timeLeft.toFixed(1) + "s";
+                if (timeLeft <= 0) openEdu();
+            }, 100);
+        }
+    </script>
+</body>
+</html>
